@@ -1,0 +1,2770 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>404 // GRAVITY NOT FOUND</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,300;0,400;0,600;0,700;1,400&family=Space+Grotesk:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/matter-js/0.19.0/matter.min.js"></script>
+
+  <style>
+    :root {
+      --bg-void: #050510;
+      --cyan-neon: #06b6d4;
+      --cyan-glow: rgba(6, 182, 212, 0.45);
+      --purple-neon: #7c3aed;
+      --purple-glow: rgba(124, 58, 237, 0.45);
+      --amber-neon: #f59e0b;
+      --amber-glow: rgba(245, 158, 11, 0.45);
+      --red-neon: #ef4444;
+      --text-main: #f1f5f9;
+      --text-dim: #94a3b8;
+      --glass-panel: rgba(10, 10, 30, 0.72);
+      --glass-border: rgba(255, 255, 255, 0.12);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg-void);
+      font-family: 'Space Grotesk', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-main);
+      cursor: crosshair;
+    }
+
+    #space-canvas {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      z-index: 1;
+    }
+
+    .hud-layer {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 10;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 24px 32px;
+    }
+
+    .interactive-hud {
+      pointer-events: auto;
+    }
+
+    .hud-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      width: 100%;
+    }
+
+    .brand-title-box {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .status-badge-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--amber-neon);
+      box-shadow: 0 0 10px var(--amber-neon), 0 0 20px var(--amber-neon);
+      animation: pulse-dot 1.8s infinite ease-in-out;
+    }
+
+    .status-dot.active-g {
+      background: var(--cyan-neon);
+      box-shadow: 0 0 10px var(--cyan-neon), 0 0 20px var(--cyan-neon);
+    }
+
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.35; transform: scale(0.85); }
+    }
+
+    .telemetry-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.14em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .title-glitch {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #ffffff;
+      text-shadow: 0 0 14px rgba(6, 182, 212, 0.6), 0 0 28px rgba(124, 58, 237, 0.4);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .title-glitch span {
+      color: var(--cyan-neon);
+    }
+
+    .hud-top-right {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hud-btn {
+      background: var(--glass-panel);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      padding: 9px 15px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .hud-btn:hover {
+      background: rgba(6, 182, 212, 0.16);
+      border-color: var(--cyan-neon);
+      color: #ffffff;
+      box-shadow: 0 0 16px var(--cyan-glow);
+      transform: translateY(-1px);
+    }
+
+    .hud-btn:active {
+      transform: translateY(1px);
+    }
+
+    .hud-btn.active-state {
+      background: rgba(6, 182, 212, 0.25);
+      border-color: var(--cyan-neon);
+      color: #ffffff;
+      box-shadow: 0 0 18px var(--cyan-glow);
+    }
+
+    .sound-icon {
+      width: 15px;
+      height: 15px;
+      fill: currentColor;
+    }
+
+    .hud-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      width: 100%;
+    }
+
+    .telemetry-readout-box {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--text-dim);
+      background: var(--glass-panel);
+      padding: 12px 18px;
+      border-radius: 10px;
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      max-width: 320px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+    }
+
+    .telemetry-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .telemetry-val {
+      color: var(--cyan-neon);
+      font-weight: 600;
+    }
+
+    .gravity-console-box {
+      background: rgba(10, 10, 30, 0.88);
+      border: 1px solid rgba(6, 182, 212, 0.35);
+      border-radius: 14px;
+      padding: 18px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 300px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.65), 0 0 24px rgba(6, 182, 212, 0.18);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .gravity-console-box::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, var(--cyan-neon), var(--purple-neon), transparent);
+    }
+
+    .console-header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .console-title {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      color: var(--text-dim);
+      text-transform: uppercase;
+    }
+
+    .gravity-status-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      background: rgba(245, 158, 11, 0.15);
+      color: var(--amber-neon);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      transition: all 0.3s ease;
+      cursor: pointer;
+    }
+
+    .gravity-status-indicator.active {
+      background: rgba(6, 182, 212, 0.18);
+      color: var(--cyan-neon);
+      border-color: rgba(6, 182, 212, 0.6);
+      box-shadow: 0 0 14px var(--cyan-glow);
+    }
+
+    .console-actions-row {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .repair-trigger-btn {
+      width: 100%;
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.3), rgba(124, 58, 237, 0.4));
+      border: 1px solid var(--cyan-neon);
+      border-radius: 8px;
+      padding: 12px 18px;
+      color: #ffffff;
+      font-family: 'Space Grotesk', sans-serif;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      cursor: pointer;
+      box-shadow: 0 0 18px rgba(6, 182, 212, 0.25);
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .repair-trigger-btn::after {
+      content: '';
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      background: linear-gradient(60deg, transparent, rgba(255, 255, 255, 0.15), transparent);
+      transform: rotate(30deg);
+      transition: transform 0.6s ease;
+    }
+
+    .repair-trigger-btn:hover {
+      background: linear-gradient(135deg, rgba(6, 182, 212, 0.5), rgba(124, 58, 237, 0.6));
+      box-shadow: 0 0 28px var(--cyan-glow);
+      transform: translateY(-1px);
+    }
+
+    .repair-trigger-btn:hover::after {
+      transform: rotate(30deg) translate(20%, 20%);
+    }
+
+    .repair-trigger-btn:active {
+      transform: translateY(1px);
+    }
+
+    .hotkey-hint {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 10px;
+      color: var(--text-dim);
+      padding: 0 4px;
+    }
+
+    .kbd-tag {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 4px;
+      padding: 3px 7px;
+      color: var(--cyan-neon);
+      font-weight: 700;
+      letter-spacing: 0.05em;
+    }
+
+    #cursor-hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      pointer-events: none;
+      z-index: 50;
+      display: none;
+      background: rgba(5, 5, 20, 0.92);
+      border: 1px solid var(--cyan-neon);
+      border-radius: 6px;
+      padding: 7px 12px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--cyan-neon);
+      box-shadow: 0 0 18px var(--cyan-glow);
+      white-space: nowrap;
+      transition: opacity 0.15s ease;
+    }
+
+    #cursor-hud.visible {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    #warp-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 100;
+      opacity: 0;
+      background: radial-gradient(circle at center, rgba(6, 182, 212, 0.92) 0%, rgba(5, 5, 16, 0.98) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.4s ease;
+    }
+
+    #warp-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .warp-banner-title {
+      font-size: 36px;
+      font-weight: 800;
+      letter-spacing: 0.22em;
+      color: #ffffff;
+      text-transform: uppercase;
+      text-shadow: 0 0 32px var(--cyan-neon), 0 0 64px #ffffff;
+      animation: warp-pulse 0.75s infinite alternate ease-in-out;
+    }
+
+    .warp-subtext {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 13px;
+      color: var(--cyan-neon);
+      letter-spacing: 0.16em;
+      margin-top: 14px;
+    }
+
+    @keyframes warp-pulse {
+      0% { transform: scale(0.97); opacity: 0.85; }
+      100% { transform: scale(1.03); opacity: 1; }
+    }
+
+    #contact-modal {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(5, 5, 16, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      z-index: 80;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: auto;
+    }
+
+    #contact-modal.open {
+      display: flex;
+      opacity: 1;
+    }
+
+    .modal-card {
+      background: rgba(13, 14, 38, 0.96);
+      border: 1px solid var(--purple-neon);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85), 0 0 35px var(--purple-glow);
+      border-radius: 18px;
+      width: 90%;
+      max-width: 500px;
+      padding: 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      position: relative;
+    }
+
+    .modal-close-btn {
+      position: absolute;
+      top: 22px;
+      right: 22px;
+      background: transparent;
+      border: none;
+      color: var(--text-dim);
+      font-size: 22px;
+      cursor: pointer;
+      line-height: 1;
+      padding: 4px;
+      transition: color 0.2s ease;
+    }
+
+    .modal-close-btn:hover {
+      color: #ffffff;
+    }
+
+    .modal-header-tag {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      color: var(--purple-neon);
+      font-weight: 700;
+      letter-spacing: 0.15em;
+    }
+
+    .modal-title {
+      font-size: 22px;
+      font-weight: 700;
+      color: #ffffff;
+      line-height: 1.25;
+    }
+
+    .modal-body-text {
+      font-size: 14px;
+      color: var(--text-dim);
+      line-height: 1.6;
+    }
+
+    .modal-form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-input {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--glass-border);
+      border-radius: 8px;
+      padding: 12px 14px;
+      color: #ffffff;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+
+    .modal-input:focus {
+      border-color: var(--cyan-neon);
+      box-shadow: 0 0 14px var(--cyan-glow);
+    }
+
+    .modal-submit-btn {
+      background: linear-gradient(135deg, var(--purple-neon), var(--cyan-neon));
+      border: none;
+      border-radius: 8px;
+      padding: 13px;
+      font-family: 'Space Grotesk', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      color: #ffffff;
+      cursor: pointer;
+      text-transform: uppercase;
+      box-shadow: 0 0 18px var(--purple-glow);
+      transition: all 0.2s ease;
+    }
+
+    .modal-submit-btn:hover {
+      box-shadow: 0 0 28px var(--purple-glow);
+      transform: translateY(-1px);
+    }
+
+    @media (max-width: 768px) {
+      .hud-layer {
+        padding: 16px;
+      }
+      .title-glitch {
+        font-size: 17px;
+      }
+      .telemetry-readout-box {
+        display: none;
+      }
+      .gravity-console-box {
+        min-width: 250px;
+        padding: 14px 18px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <canvas id="space-canvas"></canvas>
+
+  <div id="cursor-hud">
+    <span class="hud-icon">⚡</span>
+    <span id="cursor-hud-text">Physics pull active: -0.5G</span>
+  </div>
+
+  <div class="hud-layer">
+    <header class="hud-header">
+      <div class="brand-title-box">
+        <div class="status-badge-row">
+          <div id="orbit-status-dot" class="status-dot"></div>
+          <span class="telemetry-code">SECTOR 404 // ORBIT LOSS DETECTED</span>
+        </div>
+        <h1 class="title-glitch">GRAVITY <span>NOT FOUND</span></h1>
+      </div>
+
+      <div class="hud-top-right interactive-hud">
+        <button id="audio-toggle-btn" class="hud-btn" title="Toggle Synthesized Audio">
+          <svg class="sound-icon" viewBox="0 0 24 24">
+            <path d="M14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77zm-2.5-1.23l-5 5H2v10h4.5l5 5V2z"/>
+          </svg>
+          <span id="audio-status-label">AUDIO: ON</span>
+        </button>
+      </div>
+    </header>
+
+    <footer class="hud-footer">
+      <div class="telemetry-readout-box">
+        <div class="telemetry-row">
+          <span>COORDINATES:</span>
+          <span class="telemetry-val">RA 04h04m / DEC -00°</span>
+        </div>
+        <div class="telemetry-row">
+          <span>ZERO-G DRIFT:</span>
+          <span id="telemetry-drift-val" class="telemetry-val">ACTIVE (0.0G)</span>
+        </div>
+        <div class="telemetry-row">
+          <span>SYSTEM STATE:</span>
+          <span id="telemetry-sys-state" class="telemetry-val" style="color: var(--amber-neon);">ORBIT_DECAY</span>
+        </div>
+        <div class="telemetry-row">
+          <span>PINBALL SCORE:</span>
+          <span id="telemetry-score-val" class="telemetry-val" style="color: #ffffff;">0000 PTS</span>
+        </div>
+        <button id="mic-btn" class="hud-btn interactive-hud" style="margin-top:6px;width:100%;justify-content:center;gap:8px;" title="Audio-Reactive Solar Wind">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+            <line x1="12" x2="12" y1="19" y2="22"/>
+          </svg>
+          <span id="mic-status-text">SOLAR WIND: OFF</span>
+        </button>
+      </div>
+
+      <div class="gravity-console-box interactive-hud">
+        <div class="console-header-row">
+          <span class="console-title">GRAVITY STABILIZER</span>
+          <div id="gravity-pill" class="gravity-status-indicator" title="Click or press Spacebar to toggle gravity">
+            <span id="gravity-pill-dot" class="status-dot"></span>
+            <span id="gravity-pill-text">AG-FIELD: OFF (0.0G)</span>
+          </div>
+        </div>
+
+        <div class="console-actions-row">
+          <button id="repair-btn" class="repair-trigger-btn">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83"/>
+            </svg>
+            <span id="repair-btn-text">CLICK TO REPAIR</span>
+          </button>
+
+          <div class="hotkey-hint">
+            <span>KEYBOARD OVERRIDE</span>
+            <span class="kbd-tag">[SPACEBAR]</span>
+          </div>
+          <div class="hotkey-hint" style="margin-top:2px;">
+            <span>DRAW BARRIERS</span>
+            <span class="kbd-tag">[HOLD SHIFT]</span>
+          </div>
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <div id="warp-overlay">
+    <h2 class="warp-banner-title">WARP DRIVE ENGAGED</h2>
+    <p class="warp-subtext">RECALIBRATING TRAJECTORY TO HOME SECTOR...</p>
+  </div>
+
+  <div id="contact-modal">
+    <div class="modal-card">
+      <button id="close-modal-btn" class="modal-close-btn" title="Close">&times;</button>
+      <span class="modal-header-tag">[DEEP SPACE COMMUNICATOR // CH-404]</span>
+      <h3 class="modal-title">Broadcast Distress Signal</h3>
+      <p class="modal-body-text">
+        You are drifting in the unmapped void of Sector 404. Transmit your coordinates to Mission Control to initiate retrieval.
+      </p>
+      <form class="modal-form" id="comms-form" onsubmit="event.preventDefault(); window.broadcastSignal();">
+        <input type="text" class="modal-input" placeholder="Callsign / Email (e.g., pilot@deepspace.net)" required id="comms-email">
+        <input type="text" class="modal-input" placeholder="Distress message or query..." value="Lost coordinates at sector 404. Requesting immediate orbital tether.">
+        <button type="submit" class="modal-submit-btn" id="broadcast-btn">Transmit Emergency Signal</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    (function() {
+      'use strict';
+
+      class SoundEngine {
+        constructor() {
+          this.ctx = null;
+          this.masterGain = null;
+          this.muted = false;
+          this.tractorOsc1 = null;
+          this.tractorOsc2 = null;
+          this.tractorGain = null;
+          this.isTractorActive = false;
+        }
+
+        init() {
+          if (this.ctx) return;
+          try {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            this.ctx = new AudioContext();
+            this.masterGain = this.ctx.createGain();
+            this.masterGain.gain.setValueAtTime(0.4, this.ctx.currentTime);
+            this.masterGain.connect(this.ctx.destination);
+          } catch (e) {}
+        }
+
+        resume() {
+          if (!this.ctx) this.init();
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        }
+
+        toggleMute() {
+          this.resume();
+          this.muted = !this.muted;
+          if (this.masterGain && this.ctx) {
+            this.masterGain.gain.cancelScheduledValues(this.ctx.currentTime);
+            this.masterGain.gain.setValueAtTime(this.muted ? 0 : 0.4, this.ctx.currentTime);
+          }
+          return this.muted;
+        }
+
+        playImpact(intensity = 0.5) {
+          if (this.muted || !this.ctx) return;
+          this.resume();
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+
+          const baseFreq = 95 + Math.random() * 35;
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq * (0.8 + intensity), t);
+          osc.frequency.exponentialRampToValueAtTime(32, t + 0.18);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(320 * (1 + intensity), t);
+
+          const volume = Math.min(0.6, 0.12 + intensity * 0.38);
+          gain.gain.setValueAtTime(volume, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+
+          osc.start(t);
+          osc.stop(t + 0.25);
+        }
+
+        playBassDrop() {
+          if (this.muted || !this.ctx) return;
+          this.resume();
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(160, t);
+          osc.frequency.exponentialRampToValueAtTime(32, t + 0.7);
+
+          gain.gain.setValueAtTime(0.85, t);
+          gain.gain.linearRampToValueAtTime(0.65, t + 0.2);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.85);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+
+          osc.start(t);
+          osc.stop(t + 0.9);
+        }
+
+        playShockwave() {
+          if (this.muted || !this.ctx) return;
+          this.resume();
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          const filter = this.ctx.createBiquadFilter();
+
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(45, t);
+          osc.frequency.exponentialRampToValueAtTime(520, t + 0.5);
+
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(120, t);
+          filter.frequency.exponentialRampToValueAtTime(850, t + 0.5);
+          filter.Q.setValueAtTime(4.2, t);
+
+          gain.gain.setValueAtTime(0.45, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+
+          osc.start(t);
+          osc.stop(t + 0.6);
+        }
+
+        playWarp() {
+          if (this.muted || !this.ctx) return;
+          this.resume();
+          const t = this.ctx.currentTime;
+
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(220, t);
+          osc.frequency.exponentialRampToValueAtTime(1500, t + 0.95);
+
+          gain.gain.setValueAtTime(0.45, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 1.25);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+          osc.start(t);
+          osc.stop(t + 1.3);
+
+          this.playBassDrop();
+        }
+
+        playClick(freq = 1400) {
+          if (this.muted || !this.ctx) return;
+          this.resume();
+          const t = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, t);
+          osc.frequency.exponentialRampToValueAtTime(freq * 0.55, t + 0.04);
+
+          gain.gain.setValueAtTime(0.3, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+
+          osc.connect(gain);
+          gain.connect(this.masterGain);
+
+          osc.start(t);
+          osc.stop(t + 0.06);
+        }
+
+        playPinballScore() {
+          if (this.muted || !this.ctx) return;
+          this.resume();
+          const t = this.ctx.currentTime;
+          const osc1 = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc1.type = 'square';
+          osc1.frequency.setValueAtTime(587.33, t);
+          osc1.frequency.setValueAtTime(880, t + 0.08);
+
+          osc2.type = 'sine';
+          osc2.frequency.setValueAtTime(1174.66, t);
+          osc2.frequency.setValueAtTime(1760, t + 0.08);
+
+          gain.gain.setValueAtTime(0.25, t);
+          gain.gain.exponentialRampToValueAtTime(0.001, t + 0.35);
+
+          osc1.connect(gain);
+          osc2.connect(gain);
+          gain.connect(this.masterGain);
+
+          osc1.start(t);
+          osc2.start(t);
+          osc1.stop(t + 0.36);
+          osc2.stop(t + 0.36);
+        }
+
+        startTractorHum() {
+          if (this.muted || this.isTractorActive || !this.ctx) return;
+          this.resume();
+          this.isTractorActive = true;
+          const t = this.ctx.currentTime;
+
+          this.tractorGain = this.ctx.createGain();
+          this.tractorGain.gain.setValueAtTime(0.001, t);
+          this.tractorGain.gain.linearRampToValueAtTime(0.22, t + 0.15);
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(280, t);
+          filter.Q.setValueAtTime(5.0, t);
+
+          this.tractorOsc1 = this.ctx.createOscillator();
+          this.tractorOsc1.type = 'sawtooth';
+          this.tractorOsc1.frequency.setValueAtTime(95, t);
+
+          this.tractorOsc2 = this.ctx.createOscillator();
+          this.tractorOsc2.type = 'sine';
+          this.tractorOsc2.frequency.setValueAtTime(190, t);
+
+          this.tractorOsc1.connect(filter);
+          this.tractorOsc2.connect(filter);
+          filter.connect(this.tractorGain);
+          this.tractorGain.connect(this.masterGain);
+
+          this.tractorOsc1.start();
+          this.tractorOsc2.start();
+        }
+
+        stopTractorHum() {
+          if (!this.isTractorActive || !this.ctx) return;
+          this.isTractorActive = false;
+          const t = this.ctx.currentTime;
+          if (this.tractorGain) {
+            this.tractorGain.gain.cancelScheduledValues(t);
+            this.tractorGain.gain.linearRampToValueAtTime(0.001, t + 0.1);
+          }
+          setTimeout(() => {
+            if (this.tractorOsc1) {
+              try { this.tractorOsc1.stop(); this.tractorOsc1.disconnect(); } catch (e) {}
+              this.tractorOsc1 = null;
+            }
+            if (this.tractorOsc2) {
+              try { this.tractorOsc2.stop(); this.tractorOsc2.disconnect(); } catch (e) {}
+              this.tractorOsc2 = null;
+            }
+          }, 120);
+        }
+      }
+
+      const sound = new SoundEngine();
+
+      const canvas = document.getElementById('space-canvas');
+      const ctx = canvas.getContext('2d');
+      let width = window.innerWidth;
+      let height = window.innerHeight;
+      let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      function resizeCanvas() {
+        width = window.innerWidth;
+        height = window.innerHeight;
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        canvas.style.width = width + 'px';
+        canvas.style.height = height + 'px';
+      }
+      resizeCanvas();
+
+      const { Engine, World, Bodies, Body, Composite, Constraint, Mouse, MouseConstraint, Vector, Events } = Matter;
+
+      const engine = Engine.create({
+        enableSleeping: false
+      });
+      engine.world.gravity.y = 0;
+      engine.world.gravity.x = 0;
+
+      let walls = [];
+      const WALL_THICKNESS = 140;
+
+      function createOrUpdateWalls() {
+        if (walls.length > 0) {
+          World.remove(engine.world, walls);
+          walls = [];
+        }
+        const opts = {
+          isStatic: true,
+          restitution: 0.95,
+          friction: 0.05,
+          label: 'Wall'
+        };
+
+        const topWall = Bodies.rectangle(width / 2, -WALL_THICKNESS / 2, width * 3, WALL_THICKNESS, opts);
+        const bottomWall = Bodies.rectangle(width / 2, height + WALL_THICKNESS / 2, width * 3, WALL_THICKNESS, opts);
+        const leftWall = Bodies.rectangle(-WALL_THICKNESS / 2, height / 2, WALL_THICKNESS, height * 3, opts);
+        const rightWall = Bodies.rectangle(width + WALL_THICKNESS / 2, height / 2, WALL_THICKNESS, height * 3, opts);
+
+        walls = [topWall, bottomWall, leftWall, rightWall];
+        World.add(engine.world, walls);
+      }
+      createOrUpdateWalls();
+
+      const mouse = Mouse.create(canvas);
+      mouse.pixelRatio = dpr;
+
+      const mouseConstraint = MouseConstraint.create(engine, {
+        mouse: mouse,
+        constraint: {
+          stiffness: 0.12,
+          damping: 0.08,
+          render: { visible: false }
+        }
+      });
+      World.add(engine.world, mouseConstraint);
+
+      const interactiveBodies = [];
+      const debrisBodies = [];
+      const comets = [];
+      const drawnBarriers = [];
+      const floatingScores = [];
+
+      let bodyFour1, bodyZero, bodyFour2;
+      let btnHome, btnContact, btnReload;
+      let subtitleCard;
+      let pinballScore = 0;
+
+      function spawnFloatingBodies() {
+        interactiveBodies.forEach(b => World.remove(engine.world, b));
+        debrisBodies.forEach(b => World.remove(engine.world, b));
+        comets.forEach(c => World.remove(engine.world, c));
+        interactiveBodies.length = 0;
+        debrisBodies.length = 0;
+        comets.length = 0;
+
+        const cx = width / 2;
+        const cy = height * 0.36;
+        const isMobile = width < 768;
+        const spacing = isMobile ? 100 : 160;
+        const charW = isMobile ? 90 : 130;
+        const charH = isMobile ? 120 : 175;
+
+        const charOpts = {
+          restitution: 0.86,
+          friction: 0.02,
+          frictionAir: 0.006,
+          chamfer: { radius: isMobile ? 14 : 20 }
+        };
+
+        bodyFour1 = Bodies.rectangle(cx - spacing, cy, charW, charH, {
+          ...charOpts,
+          label: 'CHAR_4_1',
+          customData: { type: 'char', text: '4', sub: 'NODE: 04A', tag: 'MASS: 404kg' }
+        });
+
+        bodyZero = Bodies.rectangle(cx, cy - 10, charW, charH, {
+          ...charOpts,
+          label: 'CHAR_0',
+          customData: { type: 'char', text: '0', sub: 'CORE: VOID', tag: 'SYS: FAULT' }
+        });
+
+        bodyFour2 = Bodies.rectangle(cx + spacing, cy, charW, charH, {
+          ...charOpts,
+          label: 'CHAR_4_2',
+          customData: { type: 'char', text: '4', sub: 'NODE: 04B', tag: 'ENTROPY: MAX' }
+        });
+
+        const subW = isMobile ? Math.min(width - 40, 340) : 420;
+        const subH = isMobile ? 65 : 68;
+        subtitleCard = Bodies.rectangle(cx, cy + (isMobile ? 115 : 145), subW, subH, {
+          restitution: 0.82,
+          friction: 0.03,
+          frictionAir: 0.008,
+          chamfer: { radius: 14 },
+          label: 'SUBTITLE_CARD',
+          customData: {
+            type: 'subtitle',
+            title: 'ORBITAL DECAY DETECTED',
+            text: "You've drifted out of orbit. This page does not exist."
+          }
+        });
+
+        const btnW = isMobile ? 120 : 155;
+        const btnH = isMobile ? 44 : 50;
+        const btnY = cy + (isMobile ? 190 : 230);
+        const btnGap = isMobile ? 125 : 170;
+
+        btnHome = Bodies.rectangle(cx - btnGap, btnY, btnW, btnH, {
+          ...charOpts,
+          label: 'BTN_HOME',
+          chamfer: { radius: btnH / 2 },
+          customData: {
+            type: 'button',
+            id: 'home',
+            text: 'GO HOME',
+            sub: 'RETURN ORBIT',
+            color: '#06b6d4'
+          }
+        });
+
+        btnContact = Bodies.rectangle(cx, btnY + 10, btnW, btnH, {
+          ...charOpts,
+          label: 'BTN_CONTACT',
+          chamfer: { radius: btnH / 2 },
+          customData: {
+            type: 'button',
+            id: 'contact',
+            text: 'CONTACT US',
+            sub: 'SOS BEACON',
+            color: '#a855f7'
+          }
+        });
+
+        btnReload = Bodies.rectangle(cx + btnGap, btnY, btnW, btnH, {
+          ...charOpts,
+          label: 'BTN_RELOAD',
+          chamfer: { radius: btnH / 2 },
+          customData: {
+            type: 'button',
+            id: 'reload',
+            text: 'RELOAD',
+            sub: 'RE-SYNC CORE',
+            color: '#f59e0b'
+          }
+        });
+
+        interactiveBodies.push(bodyFour1, bodyZero, bodyFour2, subtitleCard, btnHome, btnContact, btnReload);
+
+        const asteroidCount = isMobile ? 6 : 10;
+        for (let i = 0; i < asteroidCount; i++) {
+          const rx = 80 + Math.random() * (width - 160);
+          const ry = 80 + Math.random() * (height - 200);
+          const radius = 18 + Math.random() * 22;
+          const sides = Math.floor(5 + Math.random() * 3);
+          const asteroid = Bodies.polygon(rx, ry, sides, radius, {
+            restitution: 0.88,
+            friction: 0.04,
+            frictionAir: 0.005,
+            label: 'DEBRIS_ASTEROID',
+            customData: {
+              type: 'asteroid',
+              sides: sides,
+              radius: radius,
+              seed: Math.random() * 100,
+              hue: Math.random() > 0.5 ? '#06b6d4' : '#7c3aed'
+            }
+          });
+          debrisBodies.push(asteroid);
+        }
+
+        const girderCount = isMobile ? 3 : 6;
+        for (let i = 0; i < girderCount; i++) {
+          const gx = 60 + Math.random() * (width - 120);
+          const gy = 60 + Math.random() * (height - 180);
+          const gw = 40 + Math.random() * 45;
+          const gh = 8 + Math.random() * 4;
+          const girder = Bodies.rectangle(gx, gy, gw, gh, {
+            restitution: 0.82,
+            friction: 0.03,
+            frictionAir: 0.006,
+            label: 'DEBRIS_GIRDER',
+            customData: { type: 'girder', w: gw, h: gh }
+          });
+          debrisBodies.push(girder);
+        }
+
+        const telemetryTags = ['-20.68 G', 'AG-FIELD: OFF', 'SYS:CRIT', 'NULL_PTR:0x404', 'ENTROPY: 99.8%'];
+        telemetryTags.forEach((tag) => {
+          const tx = 90 + Math.random() * (width - 180);
+          const ty = 90 + Math.random() * (height - 200);
+          const badge = Bodies.rectangle(tx, ty, 105, 26, {
+            restitution: 0.86,
+            friction: 0.02,
+            frictionAir: 0.007,
+            chamfer: { radius: 6 },
+            label: 'DEBRIS_TAG',
+            customData: { type: 'telemetry_tag', text: tag }
+          });
+          debrisBodies.push(badge);
+        });
+
+        World.add(engine.world, [...interactiveBodies, ...debrisBodies]);
+
+        [...interactiveBodies, ...debrisBodies].forEach(b => {
+          Body.setVelocity(b, {
+            x: (Math.random() - 0.5) * 1.6,
+            y: (Math.random() - 0.5) * 1.6
+          });
+          Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.015);
+        });
+      }
+
+      spawnFloatingBodies();
+
+      const collisionSparks = [];
+
+      Events.on(engine, 'collisionStart', (event) => {
+        const pairs = event.pairs;
+        for (let i = 0; i < pairs.length; i++) {
+          const pair = pairs[i];
+          const bodyA = pair.bodyA;
+          const bodyB = pair.bodyB;
+
+          const vAx = bodyA.velocity ? bodyA.velocity.x : 0;
+          const vAy = bodyA.velocity ? bodyA.velocity.y : 0;
+          const vBx = bodyB.velocity ? bodyB.velocity.x : 0;
+          const vBy = bodyB.velocity ? bodyB.velocity.y : 0;
+          const relSpeed = Math.hypot(vAx - vBx, vAy - vBy);
+
+          const isCometA = bodyA.label === 'PINBALL_COMET';
+          const isCometB = bodyB.label === 'PINBALL_COMET';
+          const isTargetA = bodyA.label === 'CHAR_4_1' || bodyA.label === 'CHAR_0' || bodyA.label === 'CHAR_4_2';
+          const isTargetB = bodyB.label === 'CHAR_4_1' || bodyB.label === 'CHAR_0' || bodyB.label === 'CHAR_4_2';
+
+          if ((isCometA && isTargetB) || (isCometB && isTargetA)) {
+            if (relSpeed > 4.5) {
+              const contact = (pair.collision.supports && pair.collision.supports[0]) || (isCometA ? bodyA.position : bodyB.position);
+              pinballScore += 100;
+              const scoreEl = document.getElementById('telemetry-score-val');
+              if (scoreEl) scoreEl.textContent = String(pinballScore).padStart(4, '0') + ' PTS';
+
+              floatingScores.push({
+                text: '+100',
+                x: contact.x,
+                y: contact.y,
+                vy: -1.4,
+                alpha: 1.0,
+                duration: 1500,
+                start: Date.now()
+              });
+
+              sound.playPinballScore();
+
+              for (let s = 0; s < 14; s++) {
+                collisionSparks.push({
+                  x: contact.x,
+                  y: contact.y,
+                  vx: (Math.random() - 0.5) * 12,
+                  vy: (Math.random() - 0.5) * 12,
+                  size: 2 + Math.random() * 3,
+                  color: Math.random() > 0.5 ? '#f59e0b' : '#06b6d4',
+                  alpha: 1.0,
+                  decay: 0.025
+                });
+              }
+            }
+          }
+
+          if (relSpeed > 1.2) {
+            sound.playImpact(Math.min(1.0, relSpeed / 12));
+
+            const contact = (pair.collision.supports && pair.collision.supports[0]) || bodyA.position;
+            const count = Math.min(10, Math.floor(relSpeed * 1.5) + 3);
+            for (let s = 0; s < count; s++) {
+              collisionSparks.push({
+                x: contact.x,
+                y: contact.y,
+                vx: (Math.random() - 0.5) * (relSpeed * 0.8 + 2),
+                vy: (Math.random() - 0.5) * (relSpeed * 0.8 + 2),
+                size: 1.5 + Math.random() * 2.5,
+                color: Math.random() > 0.4 ? '#06b6d4' : '#7c3aed',
+                alpha: 1.0,
+                decay: 0.03 + Math.random() * 0.04
+              });
+            }
+          }
+        }
+      });
+
+      const starfield = [];
+      const STAR_COUNT = 140;
+      for (let i = 0; i < STAR_COUNT; i++) {
+        starfield.push({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          z: Math.random() * 2 + 0.5,
+          size: Math.random() * 2 + 0.5,
+          alpha: Math.random() * 0.7 + 0.3,
+          vx: (Math.random() - 0.5) * 0.15,
+          vy: (Math.random() - 0.5) * 0.15
+        });
+      }
+
+      const mouseState = {
+        x: width / 2,
+        y: height / 2,
+        isDown: false,
+        downTime: 0,
+        downX: 0,
+        downY: 0,
+        isDraggingBody: false,
+        hoveredBody: null
+      };
+
+      let isShiftHeld = false;
+      let isDrawingBarrier = false;
+      let lastDrawnPoint = null;
+
+      function updatePointer(x, y) {
+        mouseState.x = x;
+        mouseState.y = y;
+
+        if (isShiftHeld) {
+          document.body.style.cursor = 'crosshair';
+          return;
+        }
+
+        let isOverBtn = false;
+        const bodiesUnder = Matter.Query.point(interactiveBodies, { x: x, y: y });
+        if (bodiesUnder.length > 0) {
+          const top = bodiesUnder[0];
+          if (top.customData && (top.customData.type === 'button' || top.customData.type === 'char')) {
+            isOverBtn = true;
+          }
+        }
+        document.body.style.cursor = isOverBtn ? 'pointer' : 'crosshair';
+      }
+
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'Shift') {
+          isShiftHeld = true;
+          mouseConstraint.collisionFilter.mask = 0;
+          document.body.style.cursor = 'crosshair';
+        }
+
+        if (e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+          handleKeySequence(e.key);
+        }
+
+        if (e.code === 'Space' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') {
+          e.preventDefault();
+          toggleGravity();
+        }
+      });
+
+      window.addEventListener('keyup', (e) => {
+        if (e.key === 'Shift') {
+          isShiftHeld = false;
+          mouseConstraint.collisionFilter.mask = 0xFFFFFFFF;
+          isDrawingBarrier = false;
+          lastDrawnPoint = null;
+          updatePointer(mouseState.x, mouseState.y);
+        }
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        updatePointer(e.clientX, e.clientY);
+
+        if (isShiftHeld && mouseState.isDown) {
+          handleBarrierDraw(e.clientX, e.clientY);
+        }
+      });
+
+      window.addEventListener('mousedown', (e) => {
+        sound.resume();
+        mouseState.isDown = true;
+        mouseState.downTime = Date.now();
+        mouseState.downX = e.clientX;
+        mouseState.downY = e.clientY;
+
+        if (isShiftHeld) {
+          isDrawingBarrier = true;
+          lastDrawnPoint = { x: e.clientX, y: e.clientY };
+        }
+      });
+
+      window.addEventListener('mouseup', (e) => {
+        mouseState.isDown = false;
+        sound.stopTractorHum();
+        isDrawingBarrier = false;
+        lastDrawnPoint = null;
+
+        if (!isShiftHeld) {
+          const moveDist = Math.hypot(e.clientX - mouseState.downX, e.clientY - mouseState.downY);
+          const duration = Date.now() - mouseState.downTime;
+
+          if (moveDist < 10 && duration < 350) {
+            handleBodyClick(e.clientX, e.clientY);
+          }
+        }
+      });
+
+      window.addEventListener('touchstart', (e) => {
+        if (e.touches.length > 0) {
+          const t = e.touches[0];
+          updatePointer(t.clientX, t.clientY);
+          sound.resume();
+          mouseState.isDown = true;
+          mouseState.downTime = Date.now();
+          mouseState.downX = t.clientX;
+          mouseState.downY = t.clientY;
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchmove', (e) => {
+        if (e.touches.length > 0) {
+          const t = e.touches[0];
+          updatePointer(t.clientX, t.clientY);
+        }
+      }, { passive: true });
+
+      window.addEventListener('touchend', (e) => {
+        mouseState.isDown = false;
+        sound.stopTractorHum();
+        if (e.changedTouches.length > 0) {
+          const t = e.changedTouches[0];
+          const moveDist = Math.hypot(t.clientX - mouseState.downX, t.clientY - mouseState.downY);
+          const duration = Date.now() - mouseState.downTime;
+          if (moveDist < 14 && duration < 380) {
+            handleBodyClick(t.clientX, t.clientY);
+          }
+        }
+      });
+
+      function handleBarrierDraw(currX, currY) {
+        if (!lastDrawnPoint) {
+          lastDrawnPoint = { x: currX, y: currY };
+          return;
+        }
+
+        const dist = Math.hypot(currX - lastDrawnPoint.x, currY - lastDrawnPoint.y);
+        if (dist >= 16) {
+          const midX = (lastDrawnPoint.x + currX) / 2;
+          const midY = (lastDrawnPoint.y + currY) / 2;
+          const angle = Math.atan2(currY - lastDrawnPoint.y, currX - lastDrawnPoint.x);
+
+          const barrierBody = Bodies.rectangle(midX, midY, dist + 2, 8, {
+            isStatic: true,
+            angle: angle,
+            restitution: 0.95,
+            friction: 0.05,
+            label: 'STATIC_BARRIER'
+          });
+
+          World.add(engine.world, barrierBody);
+          drawnBarriers.push({
+            x1: lastDrawnPoint.x,
+            y1: lastDrawnPoint.y,
+            x2: currX,
+            y2: currY,
+            body: barrierBody
+          });
+
+          sound.playClick(2200);
+          lastDrawnPoint = { x: currX, y: currY };
+        }
+      }
+
+      const keyBuffer = [];
+      const singularity = {
+        active: false,
+        start: 0,
+        duration: 2000,
+        scale: 1.0,
+        swirlAngle: 0
+      };
+
+      function handleKeySequence(key) {
+        keyBuffer.push(key);
+        if (keyBuffer.length > 3) keyBuffer.shift();
+
+        if (keyBuffer.join('') === '404') {
+          keyBuffer.length = 0;
+          triggerSingularity();
+        }
+      }
+
+      function triggerSingularity() {
+        if (singularity.active) return;
+        singularity.active = true;
+        singularity.start = Date.now();
+        singularity.scale = 1.0;
+        sound.playBassDrop();
+        sound.startTractorHum();
+      }
+
+      function updateSingularity() {
+        if (!singularity.active) return;
+
+        const now = Date.now();
+        const elapsed = now - singularity.start;
+        const progress = Math.min(1.0, elapsed / singularity.duration);
+
+        singularity.scale = Math.max(0.02, 1.0 - progress);
+        singularity.swirlAngle += 0.25;
+
+        const cx = width / 2;
+        const cy = height / 2;
+
+        const allBodies = [...interactiveBodies, ...debrisBodies, ...comets];
+        allBodies.forEach(b => {
+          const dx = cx - b.position.x;
+          const dy = cy - b.position.y;
+          const dist = Math.hypot(dx, dy) || 1;
+
+          const pullMag = (0.005 + progress * 0.015) * b.mass;
+          Body.applyForce(b, b.position, {
+            x: (dx / dist) * pullMag,
+            y: (dy / dist) * pullMag
+          });
+
+          Body.setVelocity(b, {
+            x: b.velocity.x * 0.94,
+            y: b.velocity.y * 0.94
+          });
+        });
+
+        if (progress >= 1.0) {
+          singularity.active = false;
+          singularity.scale = 1.0;
+          sound.stopTractorHum();
+          sound.playWarp();
+
+          allBodies.forEach(b => {
+            const angle = Math.atan2(b.position.y - cy, b.position.x - cx) + (Math.random() - 0.5) * 0.5;
+            const speed = 26 + Math.random() * 24;
+            Body.setVelocity(b, {
+              x: Math.cos(angle) * speed,
+              y: Math.sin(angle) * speed
+            });
+            Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.4);
+          });
+
+          shockwaveRings.push({
+            x: cx,
+            y: cy,
+            radius: 10,
+            maxRadius: Math.max(width, height) * 1.2,
+            alpha: 1.0,
+            speed: 42
+          });
+        }
+      }
+
+      let micStream = null;
+      let micAnalyser = null;
+      let micDataArray = null;
+      let isMicActive = false;
+      const micBtn = document.getElementById('mic-btn');
+      const micStatusText = document.getElementById('mic-status-text');
+
+      micBtn.addEventListener('click', async () => {
+        sound.resume();
+        if (isMicActive) {
+          if (micStream) {
+            micStream.getTracks().forEach(track => track.stop());
+            micStream = null;
+          }
+          micAnalyser = null;
+          micDataArray = null;
+          isMicActive = false;
+          micBtn.classList.remove('active-state');
+          micStatusText.textContent = 'SOLAR WIND: OFF';
+          return;
+        }
+
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          micStream = stream;
+          const audioCtx = sound.ctx;
+          const source = audioCtx.createMediaStreamSource(stream);
+          micAnalyser = audioCtx.createAnalyser();
+          micAnalyser.fftSize = 256;
+          micDataArray = new Uint8Array(micAnalyser.frequencyBinCount);
+          source.connect(micAnalyser);
+
+          isMicActive = true;
+          micBtn.classList.add('active-state');
+          micStatusText.textContent = 'SOLAR WIND: LIVE';
+          sound.playClick(1800);
+        } catch (err) {
+          micStatusText.textContent = 'MIC BLOCKED';
+          setTimeout(() => {
+            micStatusText.textContent = 'SOLAR WIND: OFF';
+          }, 2000);
+        }
+      });
+
+      let solarWindIntensity = 0;
+      function updateAudioSolarWind() {
+        if (!isMicActive || !micAnalyser || !micDataArray) {
+          solarWindIntensity *= 0.9;
+          return;
+        }
+
+        micAnalyser.getByteFrequencyData(micDataArray);
+        let sum = 0;
+        for (let i = 0; i < micDataArray.length; i++) {
+          sum += micDataArray[i];
+        }
+        const avg = sum / micDataArray.length;
+
+        if (avg > 18) {
+          solarWindIntensity = Math.min(1.0, (avg - 18) / 85);
+          const cx = width / 2;
+          const cy = height / 2;
+
+          const allBodies = [...interactiveBodies, ...debrisBodies, ...comets];
+          allBodies.forEach(b => {
+            const dx = b.position.x - cx;
+            const dy = b.position.y - cy;
+            const dist = Math.hypot(dx, dy) || 1;
+
+            const forceMag = solarWindIntensity * 0.0038 * b.mass;
+            Body.applyForce(b, b.position, {
+              x: (dx / dist) * forceMag,
+              y: (dy / dist) * forceMag + (Math.random() - 0.5) * forceMag * 0.5
+            });
+          });
+        } else {
+          solarWindIntensity *= 0.88;
+        }
+      }
+
+      let lastCometSpawnTime = Date.now();
+      const COMET_SPAWN_INTERVAL = 15000;
+
+      function spawnPinballComet() {
+        const edge = Math.floor(Math.random() * 4);
+        let spawnX, spawnY;
+
+        if (edge === 0) {
+          spawnX = Math.random() * width;
+          spawnY = 20;
+        } else if (edge === 1) {
+          spawnX = width - 20;
+          spawnY = Math.random() * height;
+        } else if (edge === 2) {
+          spawnX = Math.random() * width;
+          spawnY = height - 20;
+        } else {
+          spawnX = 20;
+          spawnY = Math.random() * height;
+        }
+
+        const targetX = width / 2 + (Math.random() - 0.5) * 200;
+        const targetY = height / 2 + (Math.random() - 0.5) * 200;
+        const dir = Vector.normalise({ x: targetX - spawnX, y: targetY - spawnY });
+        const speed = 18 + Math.random() * 6;
+
+        const comet = Bodies.circle(spawnX, spawnY, 12, {
+          restitution: 0.98,
+          friction: 0.0,
+          frictionAir: 0.0005,
+          label: 'PINBALL_COMET',
+          customData: {
+            type: 'comet',
+            trail: []
+          }
+        });
+
+        Body.setVelocity(comet, {
+          x: dir.x * speed,
+          y: dir.y * speed
+        });
+
+        World.add(engine.world, comet);
+        comets.push(comet);
+
+        if (comets.length > 4) {
+          const oldest = comets.shift();
+          World.remove(engine.world, oldest);
+        }
+
+        sound.playWarp();
+      }
+
+      function updatePinballLoop() {
+        const now = Date.now();
+        if (now - lastCometSpawnTime >= COMET_SPAWN_INTERVAL) {
+          lastCometSpawnTime = now;
+          spawnPinballComet();
+        }
+      }
+
+      const astronaut = {
+        x: width / 2,
+        y: height / 2 - 80,
+        vx: 0,
+        vy: 0,
+        angle: 0,
+        particles: []
+      };
+
+      const cursorHud = document.getElementById('cursor-hud');
+      const cursorHudText = document.getElementById('cursor-hud-text');
+      let isTractorBeamEngaged = false;
+
+      function updateTractorBeam() {
+        const isDragging = mouseConstraint.body !== null;
+        mouseState.isDraggingBody = isDragging;
+
+        if (isShiftHeld) {
+          cursorHud.classList.remove('visible');
+          return;
+        }
+
+        if (mouseState.isDown && !isDragging) {
+          isTractorBeamEngaged = true;
+          sound.startTractorHum();
+
+          cursorHud.classList.add('visible');
+          cursorHud.style.transform = `translate(${mouseState.x + 18}px, ${mouseState.y + 18}px)`;
+          cursorHudText.textContent = 'Physics pull active: -0.5G';
+
+          const PULL_RADIUS = 460;
+          let pulledCount = 0;
+
+          [...interactiveBodies, ...debrisBodies, ...comets].forEach(b => {
+            const dx = mouseState.x - b.position.x;
+            const dy = mouseState.y - b.position.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist < PULL_RADIUS && dist > 15) {
+              pulledCount++;
+              const forceMagnitude = Math.min(0.0016, (0.0007 * (b.mass / 25)) * (1 - dist / PULL_RADIUS));
+              const normalX = dx / dist;
+              const normalY = dy / dist;
+
+              Body.applyForce(b, b.position, {
+                x: normalX * forceMagnitude,
+                y: normalY * forceMagnitude
+              });
+            }
+          });
+
+          if (pulledCount > 0) {
+            cursorHudText.textContent = `Physics pull active: -0.5G [${pulledCount} OBJECTS]`;
+          }
+        } else {
+          if (isTractorBeamEngaged) {
+            isTractorBeamEngaged = false;
+            sound.stopTractorHum();
+          }
+
+          if (mouseConstraint.body) {
+            cursorHud.classList.add('visible');
+            cursorHud.style.transform = `translate(${mouseState.x + 18}px, ${mouseState.y + 18}px)`;
+            const label = mouseConstraint.body.customData ? mouseConstraint.body.customData.text || 'OBJECT' : 'DEBRIS';
+            cursorHudText.textContent = `GRABBED: ${label}`;
+          } else {
+            cursorHud.classList.remove('visible');
+          }
+        }
+      }
+
+      let isGravityOn = false;
+      let screenShakeRemaining = 0;
+      let shockwaveRings = [];
+
+      const gravityPill = document.getElementById('gravity-pill');
+      const gravityPillDot = document.getElementById('gravity-pill-dot');
+      const gravityPillText = document.getElementById('gravity-pill-text');
+      const orbitStatusDot = document.getElementById('orbit-status-dot');
+      const repairBtn = document.getElementById('repair-btn');
+      const repairBtnText = document.getElementById('repair-btn-text');
+      const driftVal = document.getElementById('telemetry-drift-val');
+      const sysStateVal = document.getElementById('telemetry-sys-state');
+
+      function toggleGravity() {
+        sound.resume();
+        isGravityOn = !isGravityOn;
+
+        if (isGravityOn) {
+          engine.world.gravity.y = 1.2;
+          sound.playBassDrop();
+          screenShakeRemaining = 16;
+
+          gravityPill.classList.add('active');
+          gravityPillDot.classList.add('active-g');
+          orbitStatusDot.classList.add('active-g');
+          gravityPillText.textContent = 'AG-FIELD: ON (1.0G)';
+          repairBtnText.textContent = 'RESTORE ZERO-G';
+          driftVal.textContent = 'FIELD RECONNECTED (1.2G)';
+          driftVal.style.color = 'var(--cyan-neon)';
+          sysStateVal.textContent = 'GRAVITY_LOCKED';
+          sysStateVal.style.color = 'var(--cyan-neon)';
+        } else {
+          engine.world.gravity.y = 0;
+          sound.playShockwave();
+          screenShakeRemaining = 12;
+
+          [...interactiveBodies, ...debrisBodies, ...comets].forEach(b => {
+            const vx = (Math.random() - 0.5) * 16;
+            const vy = -16 - Math.random() * 12;
+            Body.setVelocity(b, { x: vx, y: vy });
+            Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.16);
+          });
+
+          shockwaveRings.push({
+            x: width / 2,
+            y: height,
+            radius: 10,
+            maxRadius: Math.max(width, height) * 1.15,
+            alpha: 1.0,
+            speed: 38
+          });
+
+          gravityPill.classList.remove('active');
+          gravityPillDot.classList.remove('active-g');
+          orbitStatusDot.classList.remove('active-g');
+          gravityPillText.textContent = 'AG-FIELD: OFF (0.0G)';
+          repairBtnText.textContent = 'CLICK TO REPAIR';
+          driftVal.textContent = 'ACTIVE (0.0G)';
+          driftVal.style.color = 'var(--cyan-neon)';
+          sysStateVal.textContent = 'ORBIT_DECAY';
+          sysStateVal.style.color = 'var(--amber-neon)';
+        }
+      }
+
+      repairBtn.addEventListener('click', () => toggleGravity());
+      gravityPill.addEventListener('click', () => toggleGravity());
+
+      const warpOverlay = document.getElementById('warp-overlay');
+      const contactModal = document.getElementById('contact-modal');
+      const closeModalBtn = document.getElementById('close-modal-btn');
+      let isWarping = false;
+
+      function handleBodyClick(clientX, clientY) {
+        const bodiesUnderPoint = Matter.Query.point(interactiveBodies, { x: clientX, y: clientY });
+        if (bodiesUnderPoint.length === 0) return;
+
+        const target = bodiesUnderPoint[0];
+        if (!target.customData) return;
+
+        sound.playClick(1600);
+
+        if (target.label === 'BTN_HOME') {
+          triggerWarpSpeed();
+        } else if (target.label === 'BTN_CONTACT') {
+          openDistressModal();
+        } else if (target.label === 'BTN_RELOAD') {
+          triggerQuantumReload();
+        } else if (target.customData.type === 'char') {
+          Body.setVelocity(target, {
+            x: (Math.random() - 0.5) * 10,
+            y: -8 - Math.random() * 6
+          });
+          Body.setAngularVelocity(target, (Math.random() - 0.5) * 0.15);
+          sound.playClick(1900);
+        }
+      }
+
+      function triggerWarpSpeed() {
+        if (isWarping) return;
+        isWarping = true;
+        sound.playWarp();
+        warpOverlay.classList.add('active');
+
+        [...interactiveBodies, ...debrisBodies, ...comets].forEach(b => {
+          const dx = b.position.x - width / 2;
+          const dy = b.position.y - height / 2;
+          const dist = Math.hypot(dx, dy) || 1;
+          Body.setVelocity(b, {
+            x: (dx / dist) * 28,
+            y: (dy / dist) * 28
+          });
+        });
+
+        setTimeout(() => {
+          warpOverlay.classList.remove('active');
+          spawnFloatingBodies();
+          isWarping = false;
+        }, 2600);
+      }
+
+      function openDistressModal() {
+        sound.playClick(1800);
+        contactModal.classList.add('open');
+      }
+
+      closeModalBtn.addEventListener('click', () => {
+        sound.playClick(1200);
+        contactModal.classList.remove('open');
+      });
+
+      contactModal.addEventListener('click', (e) => {
+        if (e.target === contactModal) {
+          contactModal.classList.remove('open');
+        }
+      });
+
+      window.broadcastSignal = function() {
+        const btn = document.getElementById('broadcast-btn');
+        btn.textContent = 'TRANSMITTING BEACON...';
+        btn.style.opacity = '0.7';
+        sound.playClick(2200);
+
+        setTimeout(() => {
+          btn.textContent = 'SIGNAL RECEIVED BY DEEP SPACE RELAY';
+          btn.style.background = '#06b6d4';
+          btn.style.opacity = '1';
+          sound.playClick(2600);
+          setTimeout(() => {
+            contactModal.classList.remove('open');
+            btn.textContent = 'Transmit Emergency Signal';
+            btn.style.background = '';
+          }, 1400);
+        }, 1000);
+      };
+
+      function triggerQuantumReload() {
+        sound.playShockwave();
+        [...interactiveBodies, ...debrisBodies, ...comets].forEach(b => {
+          const angle = Math.random() * Math.PI * 2;
+          const speed = 12 + Math.random() * 14;
+          Body.setVelocity(b, {
+            x: Math.cos(angle) * speed,
+            y: Math.sin(angle) * speed
+          });
+          Body.setAngularVelocity(b, (Math.random() - 0.5) * 0.25);
+        });
+      }
+
+      const audioBtn = document.getElementById('audio-toggle-btn');
+      const audioStatusLabel = document.getElementById('audio-status-label');
+
+      audioBtn.addEventListener('click', () => {
+        const isMuted = sound.toggleMute();
+        audioStatusLabel.textContent = isMuted ? 'AUDIO: MUTED' : 'AUDIO: ON';
+        audioBtn.style.borderColor = isMuted ? 'rgba(239, 68, 68, 0.5)' : '';
+        audioBtn.style.color = isMuted ? 'var(--red-neon)' : '';
+      });
+
+      let globalTime = 0;
+
+      function renderFrame() {
+        globalTime += 0.016;
+
+        Engine.update(engine, 1000 / 60);
+
+        updateTractorBeam();
+        updateSingularity();
+        updateAudioSolarWind();
+        updatePinballLoop();
+
+        let shakeX = 0;
+        let shakeY = 0;
+        if (screenShakeRemaining > 0) {
+          shakeX = (Math.random() - 0.5) * screenShakeRemaining * 1.5;
+          shakeY = (Math.random() - 0.5) * screenShakeRemaining * 1.5;
+          screenShakeRemaining--;
+        }
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.translate(shakeX, shakeY);
+
+        ctx.fillStyle = '#050510';
+        ctx.fillRect(0, 0, width, height);
+
+        renderNebulae();
+        renderWarpedGrid();
+        renderStarfield();
+        renderSolarWindVisuals();
+        renderDrawnBarriers();
+        renderShockwaves();
+        renderPhysicsBodies();
+        renderComets();
+        renderSingularityVortex();
+        renderFloatingScores();
+        renderCollisionSparks();
+        renderGrappleAndTether();
+        renderAstronaut();
+
+        ctx.restore();
+
+        requestAnimationFrame(renderFrame);
+      }
+
+      function renderNebulae() {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+
+        const n1X = width * 0.25 + Math.sin(globalTime * 0.4) * 40;
+        const n1Y = height * 0.35 + Math.cos(globalTime * 0.3) * 30;
+        const grad1 = ctx.createRadialGradient(n1X, n1Y, 10, n1X, n1Y, width * 0.45);
+        grad1.addColorStop(0, 'rgba(124, 58, 237, 0.2)');
+        grad1.addColorStop(0.5, 'rgba(124, 58, 237, 0.06)');
+        grad1.addColorStop(1, 'rgba(5, 5, 16, 0)');
+        ctx.fillStyle = grad1;
+        ctx.fillRect(0, 0, width, height);
+
+        const n2X = width * 0.75 + Math.cos(globalTime * 0.35) * 50;
+        const n2Y = height * 0.65 + Math.sin(globalTime * 0.45) * 40;
+        const grad2 = ctx.createRadialGradient(n2X, n2Y, 20, n2X, n2Y, width * 0.4);
+        grad2.addColorStop(0, 'rgba(6, 182, 212, 0.18)');
+        grad2.addColorStop(0.5, 'rgba(6, 182, 212, 0.05)');
+        grad2.addColorStop(1, 'rgba(5, 5, 16, 0)');
+        ctx.fillStyle = grad2;
+        ctx.fillRect(0, 0, width, height);
+
+        const n3X = width * 0.5 + Math.sin(globalTime * 0.25) * 60;
+        const n3Y = height * 0.85;
+        const grad3 = ctx.createRadialGradient(n3X, n3Y, 10, n3X, n3Y, width * 0.35);
+        grad3.addColorStop(0, 'rgba(245, 158, 11, 0.14)');
+        grad3.addColorStop(0.6, 'rgba(245, 158, 11, 0.03)');
+        grad3.addColorStop(1, 'rgba(5, 5, 16, 0)');
+        ctx.fillStyle = grad3;
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.restore();
+      }
+
+      function renderWarpedGrid() {
+        ctx.save();
+        ctx.lineWidth = 1;
+
+        const GRID_SPACING = width < 768 ? 50 : 64;
+        const WARP_RADIUS = 340;
+        const WARP_STRENGTH = 45;
+
+        const cols = Math.ceil(width / GRID_SPACING) + 2;
+        const rows = Math.ceil(height / GRID_SPACING) + 2;
+
+        function getWarpedPoint(gx, gy) {
+          const dx = mouseState.x - gx;
+          const dy = mouseState.y - gy;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist < WARP_RADIUS) {
+            const factor = Math.pow(1 - dist / WARP_RADIUS, 2) * WARP_STRENGTH;
+            return {
+              x: gx + (dx / (dist + 0.1)) * factor,
+              y: gy + (dy / (dist + 0.1)) * factor
+            };
+          }
+          return { x: gx, y: gy };
+        }
+
+        for (let r = 0; r <= rows; r++) {
+          const rawY = r * GRID_SPACING;
+          ctx.beginPath();
+          for (let c = 0; c <= cols; c++) {
+            const rawX = c * GRID_SPACING;
+            const pt = getWarpedPoint(rawX, rawY);
+            if (c === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.strokeStyle = 'rgba(6, 182, 212, 0.08)';
+          ctx.stroke();
+        }
+
+        for (let c = 0; c <= cols; c++) {
+          const rawX = c * GRID_SPACING;
+          ctx.beginPath();
+          for (let r = 0; r <= rows; r++) {
+            const rawY = r * GRID_SPACING;
+            const pt = getWarpedPoint(rawX, rawY);
+            if (r === 0) ctx.moveTo(pt.x, pt.y);
+            else ctx.lineTo(pt.x, pt.y);
+          }
+          ctx.strokeStyle = 'rgba(124, 58, 237, 0.07)';
+          ctx.stroke();
+        }
+
+        ctx.beginPath();
+        ctx.arc(mouseState.x, mouseState.y, 45 + Math.sin(globalTime * 3) * 6, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(6, 182, 212, 0.22)';
+        ctx.setLineDash([4, 6]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.restore();
+      }
+
+      function renderStarfield() {
+        ctx.save();
+
+        if (isWarping) {
+          ctx.strokeStyle = '#06b6d4';
+          ctx.lineWidth = 2.5;
+          ctx.shadowColor = '#06b6d4';
+          ctx.shadowBlur = 12;
+
+          for (let i = 0; i < starfield.length; i++) {
+            const s = starfield[i];
+            const dx = s.x - width / 2;
+            const dy = s.y - height / 2;
+            const dist = Math.hypot(dx, dy) || 1;
+
+            ctx.beginPath();
+            ctx.moveTo(s.x, s.y);
+            ctx.lineTo(s.x + (dx / dist) * 75, s.y + (dy / dist) * 75);
+            ctx.stroke();
+
+            s.x += (dx / dist) * 28;
+            s.y += (dy / dist) * 28;
+
+            if (s.x < 0 || s.x > width || s.y < 0 || s.y > height) {
+              s.x = width / 2 + (Math.random() - 0.5) * 80;
+              s.y = height / 2 + (Math.random() - 0.5) * 80;
+            }
+          }
+          ctx.restore();
+          return;
+        }
+
+        for (let i = 0; i < starfield.length; i++) {
+          const s = starfield[i];
+          s.x += s.vx;
+          s.y += s.vy;
+          if (s.x < 0) s.x = width;
+          if (s.x > width) s.x = 0;
+          if (s.y < 0) s.y = height;
+          if (s.y > height) s.y = 0;
+
+          const pulse = Math.sin(globalTime * 2 + i) * 0.3 + 0.7;
+          ctx.fillStyle = `rgba(255, 255, 255, ${s.alpha * pulse})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function renderSolarWindVisuals() {
+        if (solarWindIntensity < 0.05) return;
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+
+        const count = Math.floor(solarWindIntensity * 28);
+        const cx = width / 2;
+        const cy = height / 2;
+
+        for (let i = 0; i < count; i++) {
+          const angle = Math.random() * Math.PI * 2;
+          const r1 = 30 + Math.random() * (Math.max(width, height) * 0.6);
+          const r2 = r1 + 40 + Math.random() * 80 * solarWindIntensity;
+
+          const x1 = cx + Math.cos(angle) * r1;
+          const y1 = cy + Math.sin(angle) * r1;
+          const x2 = cx + Math.cos(angle) * r2;
+          const y2 = cy + Math.sin(angle) * r2;
+
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(x2, y2);
+          ctx.strokeStyle = `rgba(6, 182, 212, ${solarWindIntensity * 0.4})`;
+          ctx.lineWidth = 1 + Math.random() * 2.5;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function renderDrawnBarriers() {
+        if (drawnBarriers.length === 0) return;
+        ctx.save();
+        ctx.strokeStyle = '#06b6d4';
+        ctx.lineWidth = 6;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = '#06b6d4';
+        ctx.shadowBlur = 12;
+
+        for (let i = 0; i < drawnBarriers.length; i++) {
+          const b = drawnBarriers[i];
+          ctx.beginPath();
+          ctx.moveTo(b.x1, b.y1);
+          ctx.lineTo(b.x2, b.y2);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function renderShockwaves() {
+        if (shockwaveRings.length === 0) return;
+        ctx.save();
+        for (let i = shockwaveRings.length - 1; i >= 0; i--) {
+          const ring = shockwaveRings[i];
+          ring.radius += ring.speed;
+          ring.alpha *= 0.94;
+
+          ctx.beginPath();
+          ctx.arc(ring.x, ring.y, ring.radius, 0, Math.PI * 2);
+          ctx.lineWidth = 4;
+          ctx.strokeStyle = `rgba(6, 182, 212, ${ring.alpha})`;
+          ctx.shadowColor = '#06b6d4';
+          ctx.shadowBlur = 20;
+          ctx.stroke();
+
+          if (ring.alpha < 0.02 || ring.radius > ring.maxRadius) {
+            shockwaveRings.splice(i, 1);
+          }
+        }
+        ctx.restore();
+      }
+
+      function renderPhysicsBodies() {
+        const isHovered = (body) => {
+          return Matter.Bounds.contains(body.bounds, mouseState);
+        };
+
+        const currentScale = singularity.active ? singularity.scale : 1.0;
+
+        [...interactiveBodies, ...debrisBodies].forEach(body => {
+          if (!body.customData) return;
+          const { x, y } = body.position;
+          const angle = body.angle;
+          const data = body.customData;
+          const hovered = isHovered(body);
+
+          ctx.save();
+          ctx.translate(x, y);
+          ctx.rotate(angle);
+          if (currentScale !== 1.0) {
+            ctx.scale(currentScale, currentScale);
+          }
+
+          switch (data.type) {
+            case 'char':
+              renderGiantChar(body, data, hovered);
+              break;
+            case 'button':
+              renderNavPill(body, data, hovered);
+              break;
+            case 'subtitle':
+              renderSubtitleCard(body, data, hovered);
+              break;
+            case 'asteroid':
+              renderAsteroidBody(body, data, hovered);
+              break;
+            case 'girder':
+              renderGirderBody(body, data);
+              break;
+            case 'telemetry_tag':
+              renderTelemetryTagBody(body, data);
+              break;
+          }
+
+          ctx.restore();
+        });
+      }
+
+      function renderGiantChar(body, data, hovered) {
+        const isMobile = width < 768;
+        const w = isMobile ? 90 : 130;
+        const h = isMobile ? 120 : 175;
+        const r = isMobile ? 14 : 20;
+
+        const grad = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+        grad.addColorStop(0, hovered ? 'rgba(30, 27, 75, 0.88)' : 'rgba(15, 14, 38, 0.74)');
+        grad.addColorStop(1, hovered ? 'rgba(10, 10, 28, 0.96)' : 'rgba(6, 6, 20, 0.88)');
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        roundRect(ctx, -w / 2, -h / 2, w, h, r);
+        ctx.fill();
+
+        ctx.lineWidth = hovered ? 2.6 : 1.8;
+        const borderGrad = ctx.createLinearGradient(-w / 2, -h / 2, w / 2, h / 2);
+        borderGrad.addColorStop(0, '#7c3aed');
+        borderGrad.addColorStop(0.5, '#06b6d4');
+        borderGrad.addColorStop(1, '#7c3aed');
+        ctx.strokeStyle = borderGrad;
+        ctx.shadowColor = hovered ? '#06b6d4' : 'rgba(124, 58, 237, 0.5)';
+        ctx.shadowBlur = hovered ? 24 : 12;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        ctx.strokeStyle = '#06b6d4';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(-w / 2 + 10, -h / 2 + 6);
+        ctx.lineTo(-w / 2 + 6, -h / 2 + 6);
+        ctx.lineTo(-w / 2 + 6, -h / 2 + 10);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(w / 2 - 10, h / 2 - 6);
+        ctx.lineTo(w / 2 - 6, h / 2 - 6);
+        ctx.lineTo(w / 2 - 6, h / 2 - 10);
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.85)';
+        ctx.font = '600 9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText(data.sub, -w / 2 + 14, -h / 2 + 20);
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.4)';
+        ctx.font = '500 8px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(data.tag, w / 2 - 14, h / 2 - 12);
+
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = `800 ${isMobile ? '68px' : '98px'} "Space Grotesk", sans-serif`;
+
+        const numGrad = ctx.createLinearGradient(0, -h * 0.35, 0, h * 0.35);
+        numGrad.addColorStop(0, '#ffffff');
+        numGrad.addColorStop(0.6, '#06b6d4');
+        numGrad.addColorStop(1, '#7c3aed');
+
+        ctx.fillStyle = numGrad;
+        ctx.shadowColor = '#06b6d4';
+        ctx.shadowBlur = hovered ? 30 : 16;
+        ctx.fillText(data.text, 0, 4);
+        ctx.shadowBlur = 0;
+      }
+
+      function renderNavPill(body, data, hovered) {
+        const isMobile = width < 768;
+        const w = isMobile ? 120 : 155;
+        const h = isMobile ? 44 : 50;
+        const r = h / 2;
+
+        const grad = ctx.createLinearGradient(-w / 2, 0, w / 2, 0);
+        grad.addColorStop(0, hovered ? 'rgba(15, 23, 42, 0.95)' : 'rgba(10, 15, 30, 0.8)');
+        grad.addColorStop(1, hovered ? 'rgba(30, 27, 75, 0.95)' : 'rgba(15, 14, 38, 0.8)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        roundRect(ctx, -w / 2, -h / 2, w, h, r);
+        ctx.fill();
+
+        ctx.lineWidth = hovered ? 2.5 : 1.6;
+        ctx.strokeStyle = data.color;
+        ctx.shadowColor = data.color;
+        ctx.shadowBlur = hovered ? 25 : 12;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `700 ${isMobile ? '12px' : '14px'} "Space Grotesk", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(data.text, 0, -4);
+
+        ctx.fillStyle = data.color;
+        ctx.font = `600 8px "JetBrains Mono", monospace`;
+        ctx.fillText(data.sub, 0, 11);
+      }
+
+      function renderSubtitleCard(body, data, hovered) {
+        const isMobile = width < 768;
+        const w = isMobile ? Math.min(width - 40, 340) : 420;
+        const h = isMobile ? 65 : 68;
+        const r = 14;
+
+        ctx.fillStyle = 'rgba(10, 12, 28, 0.8)';
+        ctx.beginPath();
+        roundRect(ctx, -w / 2, -h / 2, w, h, r);
+        ctx.fill();
+
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = 'rgba(245, 158, 11, 0.5)';
+        ctx.shadowColor = 'rgba(245, 158, 11, 0.3)';
+        ctx.shadowBlur = 12;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = 'var(--amber-neon)';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('⚠ ' + data.title, -w / 2 + 18, -h / 2 + 20);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = `500 ${isMobile ? '11px' : '13px'} "Space Grotesk", sans-serif`;
+        ctx.fillText(data.text, -w / 2 + 18, -h / 2 + 42);
+      }
+
+      function renderAsteroidBody(body, data, hovered) {
+        const sides = data.sides;
+        const radius = data.radius;
+        const angleStep = (Math.PI * 2) / sides;
+
+        ctx.beginPath();
+        for (let i = 0; i < sides; i++) {
+          const a = i * angleStep;
+          const px = Math.cos(a) * radius;
+          const py = Math.sin(a) * radius;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx.fill();
+
+        ctx.lineWidth = 1.4;
+        ctx.strokeStyle = data.hue;
+        ctx.shadowColor = data.hue;
+        ctx.shadowBlur = hovered ? 16 : 8;
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+
+        ctx.beginPath();
+        for (let i = 0; i < sides; i++) {
+          const a = i * angleStep;
+          ctx.moveTo(0, 0);
+          ctx.lineTo(Math.cos(a) * radius, Math.sin(a) * radius);
+        }
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      }
+
+      function renderGirderBody(body, data) {
+        const w = data.w;
+        const h = data.h;
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(-w / 2, -h / 2, w, h);
+
+        ctx.lineWidth = 1.2;
+        ctx.strokeStyle = '#06b6d4';
+        ctx.strokeRect(-w / 2, -h / 2, w, h);
+
+        ctx.fillStyle = '#f59e0b';
+        for (let x = -w / 2 + 4; x < w / 2 - 4; x += 10) {
+          ctx.fillRect(x, -h / 2 + 1, 4, h - 2);
+        }
+      }
+
+      function renderTelemetryTagBody(body, data) {
+        const w = 105;
+        const h = 26;
+        ctx.fillStyle = 'rgba(5, 5, 20, 0.85)';
+        ctx.beginPath();
+        roundRect(ctx, -w / 2, -h / 2, w, h, 6);
+        ctx.fill();
+
+        ctx.lineWidth = 1;
+        ctx.strokeStyle = 'rgba(6, 182, 212, 0.4)';
+        ctx.stroke();
+
+        ctx.fillStyle = 'rgba(6, 182, 212, 0.9)';
+        ctx.font = '600 9px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(data.text, 0, 1);
+      }
+
+      function renderComets() {
+        if (comets.length === 0) return;
+        ctx.save();
+
+        for (let i = 0; i < comets.length; i++) {
+          const c = comets[i];
+          const pos = c.position;
+          const trail = c.customData.trail;
+
+          trail.push({ x: pos.x, y: pos.y, alpha: 0.8 });
+          if (trail.length > 14) trail.shift();
+
+          for (let t = 0; t < trail.length; t++) {
+            const p = trail[t];
+            p.alpha *= 0.92;
+            const sz = 3 + (t / trail.length) * 8;
+            ctx.fillStyle = `rgba(245, 158, 11, ${p.alpha * 0.6})`;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, sz, 0, Math.PI * 2);
+            ctx.fill();
+          }
+
+          ctx.fillStyle = '#ffffff';
+          ctx.shadowColor = '#f59e0b';
+          ctx.shadowBlur = 20;
+          ctx.beginPath();
+          ctx.arc(pos.x, pos.y, 12, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 2.5;
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      function renderSingularityVortex() {
+        if (!singularity.active) return;
+        ctx.save();
+        const cx = width / 2;
+        const cy = height / 2;
+        const now = Date.now();
+        const progress = Math.min(1.0, (now - singularity.start) / singularity.duration);
+
+        const radius = 60 + progress * 140;
+
+        ctx.translate(cx, cy);
+        ctx.rotate(singularity.swirlAngle);
+
+        const grad = ctx.createRadialGradient(0, 0, 5, 0, 0, radius);
+        grad.addColorStop(0, '#000000');
+        grad.addColorStop(0.3, 'rgba(124, 58, 237, 0.9)');
+        grad.addColorStop(0.65, 'rgba(6, 182, 212, 0.6)');
+        grad.addColorStop(1, 'rgba(5, 5, 16, 0)');
+
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = '#06b6d4';
+        ctx.shadowBlur = 18;
+        ctx.beginPath();
+        for (let a = 0; a < Math.PI * 4; a += 0.2) {
+          const r = (a / (Math.PI * 4)) * (radius * 0.85);
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (a === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        ctx.fillStyle = '#000000';
+        ctx.shadowColor = '#7c3aed';
+        ctx.shadowBlur = 24;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.25, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      function renderFloatingScores() {
+        if (floatingScores.length === 0) return;
+        ctx.save();
+        const now = Date.now();
+
+        for (let i = floatingScores.length - 1; i >= 0; i--) {
+          const sc = floatingScores[i];
+          const age = now - sc.start;
+          if (age >= sc.duration) {
+            floatingScores.splice(i, 1);
+            continue;
+          }
+
+          const progress = age / sc.duration;
+          sc.y += sc.vy;
+          sc.alpha = 1.0 - progress;
+
+          ctx.font = '800 22px "Space Grotesk", sans-serif';
+          ctx.fillStyle = `rgba(6, 182, 212, ${sc.alpha})`;
+          ctx.shadowColor = '#06b6d4';
+          ctx.shadowBlur = 12;
+          ctx.textAlign = 'center';
+          ctx.fillText(sc.text, sc.x, sc.y);
+        }
+        ctx.restore();
+      }
+
+      function roundRect(ctx, x, y, width, height, radius) {
+        if (width < 2 * radius) radius = width / 2;
+        if (height < 2 * radius) radius = height / 2;
+        ctx.beginPath();
+        ctx.moveTo(x + radius, y);
+        ctx.arcTo(x + width, y, x + width, y + height, radius);
+        ctx.arcTo(x + width, y + height, x, y + height, radius);
+        ctx.arcTo(x, y + height, x, y, radius);
+        ctx.arcTo(x, y, x + width, y, radius);
+        ctx.closePath();
+      }
+
+      function renderCollisionSparks() {
+        if (collisionSparks.length === 0) return;
+        ctx.save();
+        for (let i = collisionSparks.length - 1; i >= 0; i--) {
+          const sp = collisionSparks[i];
+          sp.x += sp.vx;
+          sp.y += sp.vy;
+          sp.alpha -= sp.decay;
+
+          if (sp.alpha <= 0) {
+            collisionSparks.splice(i, 1);
+            continue;
+          }
+
+          ctx.fillStyle = sp.color;
+          ctx.globalAlpha = sp.alpha;
+          ctx.beginPath();
+          ctx.arc(sp.x, sp.y, sp.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function renderGrappleAndTether() {
+        ctx.save();
+
+        if (mouseConstraint.body) {
+          const body = mouseConstraint.body;
+          const bodyPos = body.position;
+
+          ctx.beginPath();
+          ctx.moveTo(astronaut.x, astronaut.y);
+          ctx.quadraticCurveTo(
+            (astronaut.x + bodyPos.x) / 2 + Math.sin(globalTime * 8) * 15,
+            (astronaut.y + bodyPos.y) / 2 + Math.cos(globalTime * 8) * 15,
+            bodyPos.x, bodyPos.y
+          );
+
+          ctx.strokeStyle = '#06b6d4';
+          ctx.lineWidth = 2.5;
+          ctx.shadowColor = '#06b6d4';
+          ctx.shadowBlur = 15;
+          ctx.stroke();
+
+          const progress = (globalTime * 4) % 1;
+          const beadX = astronaut.x + (bodyPos.x - astronaut.x) * progress;
+          const beadY = astronaut.y + (bodyPos.y - astronaut.y) * progress;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(beadX, beadY, 4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+
+        if (isTractorBeamEngaged) {
+          const PULL_RADIUS = 460;
+          [...interactiveBodies, ...debrisBodies, ...comets].forEach((b, idx) => {
+            const dx = mouseState.x - b.position.x;
+            const dy = mouseState.y - b.position.y;
+            const dist = Math.hypot(dx, dy);
+
+            if (dist < PULL_RADIUS && dist > 15) {
+              const alpha = (1 - dist / PULL_RADIUS) * 0.85;
+
+              ctx.beginPath();
+              ctx.moveTo(astronaut.x, astronaut.y);
+              ctx.lineTo(b.position.x, b.position.y);
+              ctx.strokeStyle = `rgba(6, 182, 212, ${alpha})`;
+              ctx.lineWidth = 1.8;
+              ctx.setLineDash([4, 6]);
+              ctx.shadowColor = '#06b6d4';
+              ctx.shadowBlur = 10;
+              ctx.stroke();
+              ctx.setLineDash([]);
+
+              const beadProgress = ((globalTime * 3 + idx * 0.25) % 1);
+              const px = b.position.x + (astronaut.x - b.position.x) * beadProgress;
+              const py = b.position.y + (astronaut.y - b.position.y) * beadProgress;
+              ctx.fillStyle = '#06b6d4';
+              ctx.beginPath();
+              ctx.arc(px, py, 3, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          });
+        }
+
+        ctx.restore();
+      }
+
+      function renderAstronaut() {
+        const targetX = mouseState.x;
+        const targetY = mouseState.y - 45;
+        astronaut.vx = (targetX - astronaut.x) * 0.12;
+        astronaut.vy = (targetY - astronaut.y) * 0.12;
+        astronaut.x += astronaut.vx;
+        astronaut.y += astronaut.vy;
+
+        astronaut.angle = (astronaut.vx * 0.04) + Math.sin(globalTime * 2) * 0.08;
+
+        if (Math.hypot(astronaut.vx, astronaut.vy) > 0.8 || Math.random() < 0.2) {
+          astronaut.particles.push({
+            x: astronaut.x + (Math.random() - 0.5) * 6,
+            y: astronaut.y + 18,
+            vx: -astronaut.vx * 0.3 + (Math.random() - 0.5) * 1.5,
+            vy: 1.5 + Math.random() * 2,
+            size: 1.5 + Math.random() * 2.5,
+            alpha: 0.8
+          });
+        }
+
+        ctx.save();
+        for (let i = astronaut.particles.length - 1; i >= 0; i--) {
+          const p = astronaut.particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.alpha -= 0.035;
+          if (p.alpha <= 0) {
+            astronaut.particles.splice(i, 1);
+            continue;
+          }
+          ctx.fillStyle = `rgba(6, 182, 212, ${p.alpha})`;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        ctx.save();
+        ctx.translate(astronaut.x, astronaut.y);
+        ctx.rotate(astronaut.angle);
+
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#06b6d4';
+        ctx.shadowColor = '#06b6d4';
+        ctx.shadowBlur = 10;
+
+        ctx.beginPath();
+        ctx.moveTo(-10, 8);
+        for (let t = 1; t <= 10; t++) {
+          const tx = -10 - t * 4.5;
+          const ty = 8 + t * 4 + Math.sin(globalTime * 3 + t * 0.6) * 5;
+          ctx.lineTo(tx, ty);
+        }
+        ctx.strokeStyle = 'rgba(6, 182, 212, 0.45)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        ctx.lineWidth = 1.8;
+        ctx.strokeStyle = '#06b6d4';
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(-14, -10, 28, 26);
+        ctx.strokeRect(-14, -10, 28, 26);
+
+        ctx.fillStyle = '#06b6d4';
+        ctx.fillRect(-11, 16, 6, 4);
+        ctx.fillRect(5, 16, 6, 4);
+
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.95)';
+        ctx.beginPath();
+        roundRect(ctx, -11, -8, 22, 24, 6);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.beginPath();
+        ctx.arc(-4, 0, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#06b6d4';
+        ctx.beginPath();
+        ctx.arc(4, 0, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath();
+        ctx.arc(0, -18, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        const visorGrad = ctx.createLinearGradient(-6, -22, 6, -14);
+        visorGrad.addColorStop(0, '#f59e0b');
+        visorGrad.addColorStop(0.5, '#06b6d4');
+        visorGrad.addColorStop(1, '#050510');
+        ctx.fillStyle = visorGrad;
+        ctx.beginPath();
+        roundRect(ctx, -7, -22, 14, 9, 4);
+        ctx.fill();
+
+        ctx.strokeStyle = '#06b6d4';
+        ctx.beginPath();
+        ctx.moveTo(-6, 16);
+        ctx.lineTo(-10, 26);
+        ctx.lineTo(-7, 34);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(6, 16);
+        ctx.lineTo(10, 25);
+        ctx.lineTo(8, 33);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(-11, -2);
+        ctx.lineTo(-18, 6 + Math.sin(globalTime * 3) * 3);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(11, -2);
+        ctx.lineTo(19, 8 + Math.cos(globalTime * 3) * 3);
+        ctx.stroke();
+
+        ctx.fillStyle = '#06b6d4';
+        ctx.beginPath();
+        ctx.arc(20, 8 + Math.cos(globalTime * 3) * 3, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      window.addEventListener('resize', () => {
+        resizeCanvas();
+        createOrUpdateWalls();
+
+        [...interactiveBodies, ...debrisBodies, ...comets].forEach(b => {
+          let nx = b.position.x;
+          let ny = b.position.y;
+          if (nx < 60) nx = 60;
+          if (nx > width - 60) nx = width - 60;
+          if (ny < 60) ny = 60;
+          if (ny > height - 60) ny = height - 60;
+          if (nx !== b.position.x || ny !== b.position.y) {
+            Body.setPosition(b, { x: nx, y: ny });
+          }
+        });
+      });
+
+      requestAnimationFrame(renderFrame);
+
+    })();
+  </script>
+</body>
+</html>
